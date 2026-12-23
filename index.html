@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="fr"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="referrer" content="origin">
+<meta name="theme-color" content="#0B6B4D">
+<title>Jarvis</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icone-192.png">
+<link rel="apple-touch-icon" href="icone-192.png">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#F1F3F2;color:#1B2420;font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+iframe{position:fixed;inset:0;width:100%;height:100%;border:0}
+main{max-width:460px;margin:0 auto;padding:48px 20px;line-height:1.5}
+img{width:84px;border-radius:20px}
+h1{font-size:26px;margin:18px 0 6px}
+label{display:block;font-weight:600;font-size:14px;margin:22px 0 6px}
+input{width:100%;min-height:50px;padding:0 14px;font-size:16px;border:1.5px solid #B9C4BE;border-radius:12px;background:#fff;color:#1B2420}
+button{min-height:50px;padding:0 18px;border:0;border-radius:13px;font-size:16px;font-weight:600;background:#0B6B4D;color:#fff}
+main button{width:100%;margin-top:14px}
+button.b2{background:#DDE8E3;color:#0B4A36}
+#err{color:#B23A26;font-size:14px;min-height:22px;margin-top:8px}
+#q{position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));padding:14px 16px;border-radius:16px;background:#1F2328;color:#fff;font-size:15px}
+#q div{display:flex;gap:10px;margin-top:10px}#q button{flex:1;min-height:46px}
+[hidden]{display:none!important}
+@media(prefers-color-scheme:dark){html,body{background:#0F1513;color:#E6ECE9}input{background:#1B2421;color:#E6ECE9;border-color:#3A4742}button.b2{background:#24332D;color:#BFE5D5}}
+</style></head><body>
+<!-- Simple cadre plein écran. Aucune donnée ni adresse privée ici : l'adresse est saisie une fois et reste sur le téléphone. -->
+<main id="reg" hidden>
+  <img src="icone-192.png" alt="">
+  <h1>Ouvrir Jarvis en plein écran</h1>
+  <p>Colle l'adresse de ton application. Elle reste sur cet appareil.</p>
+  <label for="u">Adresse de l'application (elle finit par /exec)</label>
+  <input id="u" type="url" inputmode="url" autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" aria-describedby="err">
+  <div id="err" aria-live="polite"></div>
+  <button id="ok">Ouvrir</button>
+</main>
+<iframe id="f" title="Jarvis" allow="clipboard-write; fullscreen" hidden></iframe>
+<div id="q" hidden>Jarvis s'affiche bien ?<div><button id="oui">Oui</button><button id="non" class="b2">Non</button></div></div>
+<main id="aide" hidden>
+  <h1>Jarvis ne s'affiche pas</h1>
+  <p>Le plus souvent, le navigateur n'est pas connecté au bon compte Google.</p>
+  <button id="nav">1. Ouvrir Jarvis dans le navigateur et se connecter</button>
+  <button id="re">2. Réessayer ici</button>
+  <button id="ch" class="b2">Changer l'adresse</button>
+</main>
+<script>
+var $=function(i){return document.getElementById(i);},mem={};
+function lire(k){try{return localStorage.getItem(k)||'';}catch(e){return mem[k]||'';}}
+function ecrire(k,v){mem[k]=v;try{localStorage.setItem(k,v);}catch(e){}}
+var BON=/^https:\/\/script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}\/exec$/;
+function vue(id){['reg','f','aide'].forEach(function(x){$(x).hidden=x!==id;});$('q').hidden=true;}
+function ouvrir(){var u=lire('adresse');if(!BON.test(u)){vue('reg');$('u').value=u;return;}
+  vue('f');$('f').src=u;if(lire('vu')!==u)setTimeout(function(){if(!$('f').hidden)$('q').hidden=false;},5000);}
+$('ok').onclick=function(){var u=$('u').value.trim().split(/[?#]/)[0];
+  if(!BON.test(u)){$('err').textContent='Adresse invalide : elle commence par https://script.google.com/macros/s/ et finit par /exec.';return;}
+  $('err').textContent='';ecrire('adresse',u);ouvrir();};
+$('u').oninput=function(){$('err').textContent='';};
+$('oui').onclick=function(){ecrire('vu',lire('adresse'));$('q').hidden=true;};
+$('non').onclick=function(){$('f').src='about:blank';vue('aide');};
+$('nav').onclick=function(){window.open(lire('adresse'),'_blank','noopener');};
+$('re').onclick=ouvrir;
+$('ch').onclick=function(){vue('reg');$('u').value=lire('adresse');};
+if(/[?&]regler/.test(location.search)){vue('aide');history.replaceState(null,'','./');}else ouvrir();
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(function(){});
+</script></body></html>
